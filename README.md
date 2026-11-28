@@ -1,3 +1,9 @@
+<p>
+  <a href="https://dynamicqr.io/docs">
+    <img src="https://dynamicqr.io/images/logo/brand.png" alt="DynamicQR" height="40" />
+  </a>
+</p>
+
 # DynamicQR Official SDKs (TypeScript / Node.js & Go)
 
 Official zero-dependency client libraries for the [DynamicQR REST API v1](https://dynamicqr.io/docs/api), including constant-time HMAC-SHA256 scan webhook verification.
