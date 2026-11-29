@@ -30,6 +30,12 @@ test('DynamicQRClient sends Bearer auth, creates QR codes, downloads SVG, and de
       return;
     }
 
+    if (req.method === 'DELETE' && req.url === '/api/v1/webhooks/9') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
     res.writeHead(404);
     res.end();
   });
@@ -51,6 +57,11 @@ test('DynamicQRClient sends Bearer auth, creates QR codes, downloads SVG, and de
 
   const svg = await client.downloadSVG(7);
   assert.equal(svg, '<svg></svg>');
+
+  const deleted = await client.deleteWebhook(9);
+  assert.equal(deleted, undefined);
+
+  assert.throws(() => new DynamicQRClient({ apiKey: 'dqr_live_bad\r\nX-Injected: 1' }));
 
   await assert.rejects(
     () => client.createQRCode({ type: 'link', name: 'Bad' }),

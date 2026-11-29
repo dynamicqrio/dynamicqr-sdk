@@ -22,7 +22,11 @@ export class DynamicQRClient {
     if (!options?.apiKey || !options.apiKey.trim()) {
       throw new Error('DynamicQRClient requires a non-empty apiKey.');
     }
-    this.apiKey = options.apiKey.trim();
+    const key = options.apiKey.trim();
+    if (/[\r\n]/.test(key)) {
+      throw new Error('DynamicQRClient apiKey must not contain newline characters.');
+    }
+    this.apiKey = key;
     this.baseUrl = (options.baseUrl || 'https://dynamicqr.io/api/v1').replace(/\/+$/, '');
     this.fetchImpl = options.fetch || globalThis.fetch;
   }
@@ -67,7 +71,11 @@ export class DynamicQRClient {
       throw new DynamicQRError(res.status, msg, errors);
     }
 
-    return res.json();
+    if (res.status === 204) {
+      return undefined;
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : undefined;
   }
 
   async requestBuffer(method, path, body, query) {
@@ -89,10 +97,23 @@ export class DynamicQRClient {
 
     const res = await this.fetchImpl(url, init);
     if (!res.ok) {
-      throw new DynamicQRError(res.status, `DynamicQR API error (${res.status})`);
+      let msg = `DynamicQR API error (${res.status})`;
+      let errors;
+      try {
+        const data = await res.json();
+        if (data?.message) msg = data.message;
+        if (data?.errors) errors = data.errors;
+      } catch {
+        // Non-JSON error body
+      }
+      throw new DynamicQRError(res.status, msg, errors);
     }
 
     return Buffer.from(await res.arrayBuffer());
+  }
+
+  encodeID(id) {
+    return encodeURIComponent(String(id));
   }
 
   getUsage() {
@@ -108,43 +129,43 @@ export class DynamicQRClient {
   }
 
   getQRCode(id) {
-    return this.request('GET', `/qr-codes/${id}`);
+    return this.request('GET', `/qr-codes/${this.encodeID(id)}`);
   }
 
   updateQRCode(id, input) {
-    return this.request('PATCH', `/qr-codes/${id}`, input);
+    return this.request('PATCH', `/qr-codes/${this.encodeID(id)}`, input);
   }
 
   updateQRCodeTags(id, tags) {
-    return this.request('PUT', `/qr-codes/${id}/tags`, { tags });
+    return this.request('PUT', `/qr-codes/${this.encodeID(id)}/tags`, { tags });
   }
 
   deleteQRCode(id) {
-    return this.request('DELETE', `/qr-codes/${id}`);
+    return this.request('DELETE', `/qr-codes/${this.encodeID(id)}`);
   }
 
   async downloadSVG(id) {
-    const buf = await this.requestBuffer('GET', `/qr-codes/${id}/download/svg`);
+    const buf = await this.requestBuffer('GET', `/qr-codes/${this.encodeID(id)}/download/svg`);
     return buf.toString('utf8');
   }
 
   downloadPNG(id, size = 1000) {
-    return this.requestBuffer('GET', `/qr-codes/${id}/download/png`, undefined, { size });
+    return this.requestBuffer('GET', `/qr-codes/${this.encodeID(id)}/download/png`, undefined, { size });
   }
 
   getStats(id, query) {
-    const path = id ? `/qr-codes/${id}/stats` : '/qr-codes/stats';
+    const path = id ? `/qr-codes/${this.encodeID(id)}/stats` : '/qr-codes/stats';
     return this.request('GET', path, undefined, query);
   }
 
   async exportStatsCSV(id, query) {
-    const path = id ? `/qr-codes/${id}/stats/export` : '/qr-codes/stats/export';
+    const path = id ? `/qr-codes/${this.encodeID(id)}/stats/export` : '/qr-codes/stats/export';
     const buf = await this.requestBuffer('GET', path, undefined, query);
     return buf.toString('utf8');
   }
 
   toggleShareLink(id, input) {
-    return this.request('POST', `/qr-codes/${id}/share`, input);
+    return this.request('POST', `/qr-codes/${this.encodeID(id)}/share`, input);
   }
 
   bulkImportCSV(csv) {
@@ -168,11 +189,11 @@ export class DynamicQRClient {
   }
 
   testWebhook(id) {
-    return this.request('POST', `/webhooks/${id}/test`);
+    return this.request('POST', `/webhooks/${this.encodeID(id)}/test`);
   }
 
   deleteWebhook(id) {
-    return this.request('DELETE', `/webhooks/${id}`);
+    return this.request('DELETE', `/webhooks/${this.encodeID(id)}`);
   }
 
   listCustomDomains() {
@@ -184,15 +205,15 @@ export class DynamicQRClient {
   }
 
   verifyCustomDomain(id) {
-    return this.request('POST', `/domains/${id}/verify`);
+    return this.request('POST', `/domains/${this.encodeID(id)}/verify`);
   }
 
   refreshCustomDomainSSL(id) {
-    return this.request('POST', `/domains/${id}/ssl`);
+    return this.request('POST', `/domains/${this.encodeID(id)}/ssl`);
   }
 
   deleteCustomDomain(id) {
-    return this.request('DELETE', `/domains/${id}`);
+    return this.request('DELETE', `/domains/${this.encodeID(id)}`);
   }
 }
 

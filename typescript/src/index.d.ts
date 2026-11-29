@@ -103,12 +103,12 @@ export class DynamicQRClient {
   listWebhooks(): Promise<Record<string, unknown>>;
   createWebhook(input: { name: string; url: string }): Promise<Record<string, unknown>>;
   testWebhook(id: number): Promise<Record<string, unknown>>;
-  deleteWebhook(id: number): Promise<Record<string, unknown>>;
+  deleteWebhook(id: number): Promise<void>;
   listCustomDomains(): Promise<Record<string, unknown>>;
   createCustomDomain(host: string): Promise<Record<string, unknown>>;
   verifyCustomDomain(id: number): Promise<Record<string, unknown>>;
   refreshCustomDomainSSL(id: number): Promise<Record<string, unknown>>;
-  deleteCustomDomain(id: number): Promise<Record<string, unknown>>;
+  deleteCustomDomain(id: number): Promise<void>;
 }
 
 export function verifyWebhookSignature(
