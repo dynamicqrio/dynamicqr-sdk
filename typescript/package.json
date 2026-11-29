@@ -1,6 +1,6 @@
 {
   "name": "@dynamicqrio/sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official zero-dependency TypeScript and Node.js SDK for the DynamicQR REST API v1.",
   "type": "module",
   "license": "MIT",
